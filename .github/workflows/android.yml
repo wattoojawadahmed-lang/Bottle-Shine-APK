@@ -10,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -31,14 +32,35 @@ jobs:
       - name: Build web app
         run: npm run build
 
-      - name: Remove old Capacitor config
-        run: rm -f capacitor.config.ts
-
       - name: Add Android platform
-        run: npx cap add android
+        run: |
+          rm -f capacitor.config.ts
+          npx cap add android
 
       - name: Sync Android
         run: npx cap sync android
+
+      - name: Use alternate Maven mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for file in Path("android").rglob("*.gradle"):
+              text = file.read_text()
+              text = text.replace(
+                  "mavenCentral()",
+                  'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()'
+              )
+              file.write_text(text)
+
+          for file in Path("android").rglob("*.gradle.kts"):
+              text = file.read_text()
+              text = text.replace(
+                  'mavenCentral()',
+                  'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()'
+              )
+              file.write_text(text)
+          PY
 
       - name: Build APK
         run: |
