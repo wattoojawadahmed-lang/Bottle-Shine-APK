@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1042" />
+      <stop offset="50%" stop-color="#4C1D95" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0" />
+    </radialGradient>
+    <clipPath id="bottleClip">
+      <path d="M 206 112 L 206 156 Q 194 174 194 196 L 194 388 Q 194 426 256 426 Q 318 426 318 388 L 318 196 Q 318 174 306 156 L 306 112 Z" />
+    </clipPath>
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="22%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="75%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.28" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <circle cx="256" cy="272" r="190" fill="url(#glow)" />
+
+  <g clip-path="url(#bottleClip)">
+    <rect x="180" y="100" width="152" height="340" fill="#FFFFFF" fill-opacity="0.07" />
+    <!-- Bottom Violet Layer -->
+    <rect x="186" y="346" width="140" height="86" fill="#7C3AED" />
+    <!-- Middle Azure Layer -->
+    <rect x="186" y="286" width="140" height="62" fill="#2563EB" />
+    <!-- Top Cyan/Sky Layer -->
+    <rect x="186" y="226" width="140" height="62" fill="#06B6D4" />
+    <!-- Meniscus -->
+    <ellipse cx="256" cy="226" rx="62" ry="10" fill="#67E8F9" />
+    <ellipse cx="256" cy="226" rx="58" ry="7" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2.5" />
+    <!-- Glass vertical specular highlights -->
+    <path d="M 208 182 Q 204 290 210 392" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="9" stroke-linecap="round" />
+    <path d="M 302 188 Q 306 290 300 390" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round" />
+  </g>
+
+  <!-- Glass Bottle Body -->
+  <path
+    d="M 206 112 L 206 156 Q 194 174 194 196 L 194 388 Q 194 426 256 426 Q 318 426 318 388 L 318 196 Q 318 174 306 156 L 306 112 Z"
+    fill="url(#glassGrad)"
+    stroke="#FFFFFF"
+    stroke-opacity="0.78"
+    stroke-width="6"
+  />
+
+  <!-- Bottle Rim -->
+  <rect x="196" y="96" width="120" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.82" stroke-width="4.5" />
+
+  <!-- Crystal Stopper -->
+  <path d="M 222 96 L 228 66 Q 256 58 284 66 L 290 96 Z" fill="#DDD6FE" fill-opacity="0.9" stroke="#FFFFFF" stroke-width="4" />
+
+  <!-- Sparkles -->
+  <path d="M 366 138 L 373 156 L 391 163 L 373 170 L 366 188 L 359 170 L 341 163 L 359 156 Z" fill="#FDE68A" />
+  <path d="M 148 214 L 153 227 L 166 232 L 153 237 L 148 250 L 143 237 L 130 232 L 143 227 Z" fill="#E0E7FF" />
+</svg>
