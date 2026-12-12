@@ -1,0 +1,28 @@
+BOTTLE SHINE - ANDROID PACKAGING PREPARATION
+
+This project is prepared for Capacitor Android packaging.
+
+Requirements:
+- Node.js 20 or newer
+- Android Studio (for building the APK)
+- Android SDK installed through Android Studio
+
+Commands (run from this project folder):
+1. npm install
+2. npm run build
+3. npx cap add android
+4. npx cap sync android
+5. npx cap open android
+
+In Android Studio:
+- Wait for Gradle sync to finish.
+- Use Build > Build Bundle(s) / APK(s) > Build APK(s).
+- For Play Store publishing, create a signed Android App Bundle (AAB).
+
+App ID: com.bottleshine.game
+App name: Bottle Shine
+
+IMPORTANT:
+- This is Android packaging setup, NOT a compiled APK.
+- AdMob is not configured. Never use live ads until a real AdMob account and app/ad unit IDs are created. Use Google's test ads during development.
+- Global leaderboard/cloud sync are not implemented in this offline project.

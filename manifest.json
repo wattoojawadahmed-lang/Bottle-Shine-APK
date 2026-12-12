@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Bottle Shine",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Bottle Shine",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "A fun bottle sorting and shining game."
+}
