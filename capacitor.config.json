@@ -1,0 +1,8 @@
+{
+  "appId": "com.bottleshine.game",
+  "appName": "Bottle Shine",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#120d2b"
+  }
+}
