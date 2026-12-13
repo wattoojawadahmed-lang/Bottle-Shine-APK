@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -56,6 +57,7 @@ interface GameScreenProps {
   onSpendCoins: (amount: number, label: string) => boolean;
   onRecordPour: () => void;
   onRecordHint: () => void;
+  onWatchRewardedHint: () => Promise<boolean>;
   onRecordExtraBottle: () => void;
   onLevelComplete: (payload: {
     level: number;
@@ -79,6 +81,7 @@ export function GameScreen({
   onSpendCoins,
   onRecordPour,
   onRecordHint,
+  onWatchRewardedHint,
   onRecordExtraBottle,
   onLevelComplete,
 }: GameScreenProps) {
@@ -98,6 +101,7 @@ export function GameScreen({
   const [invalidIdx, setInvalidIdx] = useState<number | null>(null);
   const [pouring, setPouring] = useState<PourAnimationState | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [rewardedHintLoading, setRewardedHintLoading] = useState(false);
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timeLeft, setTimeLeft] = useState(levelConfig.timeLimitSeconds);
@@ -139,6 +143,7 @@ export function GameScreen({
     setStatus('playing');
     setFailReason(null);
     setWinSummary(null);
+    setRewardedHintLoading(false);
   }, [levelConfig]);
 
   // Reset whenever level or mode changes
@@ -184,7 +189,6 @@ export function GameScreen({
         return;
       }
 
-      // Calculate pour arc coordinates relative to arenaRef
       const arenaRect = arenaRef.current?.getBoundingClientRect();
       const fromRect = bottleRefs.current[fromIdx]?.getBoundingClientRect();
       const toRect = bottleRefs.current[toIdx]?.getBoundingClientRect();
@@ -319,22 +323,25 @@ export function GameScreen({
 
   const handleHint = () => {
     if (status !== 'playing' || pouring) return;
+
     if (hintPair) {
-      // Execute the hinted move directly if user taps Hint again!
       executePour(hintPair.from, hintPair.to);
       return;
     }
+
     const move = getHintMove(bottles);
     if (!move) {
       showToast('No helpful moves left — try Undo or Extra Bottle');
       soundEngine.playError(save.settings);
       return;
     }
+
     if (!onSpendCoins(HINT_COST, `Hint on Level ${levelNumber}`)) {
       soundEngine.playError(save.settings);
       showToast(`Need ${HINT_COST} coins for a Hint`);
       return;
     }
+
     soundEngine.playCoin(save.settings);
     onRecordHint();
     setSelectedIdx(move.from);
@@ -342,17 +349,60 @@ export function GameScreen({
     showToast('Tap the highlighted target bottle or Hint again to pour');
   };
 
+  // Watch an ad to receive one free Hint
+  const handleRewardedHint = async () => {
+    if (
+      status !== 'playing' ||
+      pouring ||
+      hintPair ||
+      rewardedHintLoading
+    ) return;
+
+    const move = getHintMove(bottles);
+
+    if (!move) {
+      showToast('No helpful moves left — try Undo or Extra Bottle');
+      soundEngine.playError(save.settings);
+      return;
+    }
+
+    setRewardedHintLoading(true);
+
+    try {
+      const rewarded = await onWatchRewardedHint();
+
+      if (!rewarded) {
+        showToast('Ad not completed. No free Hint awarded.');
+        return;
+      }
+
+      soundEngine.playCoin(save.settings);
+      onRecordHint();
+      setSelectedIdx(move.from);
+      setHintPair({ from: move.from, to: move.to });
+      showToast('Free Hint unlocked!');
+    } catch (error) {
+      console.error('Rewarded Hint failed:', error);
+      showToast('Ad unavailable. Please try again.');
+    } finally {
+      setRewardedHintLoading(false);
+    }
+  };
+
   const handleExtraBottle = () => {
     if (status !== 'playing' || pouring) return;
+
     if (extraBottlesAdded >= 2) {
       showToast('Maximum 2 extra bottles per level');
       return;
     }
+
     if (!onSpendCoins(EXTRA_BOTTLE_COST, `Extra Bottle on Level ${levelNumber}`)) {
       soundEngine.playError(save.settings);
       showToast(`Need ${EXTRA_BOTTLE_COST} coins for an Extra Bottle`);
       return;
     }
+
     soundEngine.playBottleComplete(save.settings);
     onRecordExtraBottle();
     setBottles((prev) => [...prev, []]);
@@ -581,6 +631,22 @@ export function GameScreen({
         </button>
       </footer>
 
+      {/* Rewarded Ad Free Hint */}
+      <button
+        type="button"
+        onClick={handleRewardedHint}
+        disabled={
+          status !== 'playing' ||
+          pouring !== null ||
+          hintPair !== null ||
+          rewardedHintLoading
+        }
+        className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 disabled:opacity-40 border border-violet-400/30 flex items-center justify-center gap-2 text-white text-xs font-semibold transition-colors"
+      >
+        <Lightbulb size={16} className="text-amber-300" />
+        {rewardedHintLoading ? 'Loading Ad...' : 'Watch Ad · Free Hint'}
+      </button>
+
       {/* Level Complete Celebration Modal */}
       {status === 'won' && winSummary && (
         <div
@@ -659,7 +725,7 @@ export function GameScreen({
         </div>
       )}
 
-      {/* Challenge Failed Modal (Time Up or Out of Moves) */}
+      {/* Challenge Failed Modal */}
       {status === 'failed' && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
