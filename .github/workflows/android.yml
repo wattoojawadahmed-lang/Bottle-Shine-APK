@@ -40,6 +40,66 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
+      - name: Configure AdMob App ID
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          app_id = os.environ.get("ADMOB_APP_ID", "").strip()
+          if not app_id:
+              raise SystemExit("ADMOB_APP_ID secret is missing")
+
+          android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          application = root.find("application")
+
+          if application is None:
+              raise SystemExit("Android application element not found")
+
+          key = f"{{{android_ns}}}name"
+          value_key = f"{{{android_ns}}}value"
+
+          metadata = None
+          for item in application.findall("meta-data"):
+              if item.get(key) == "com.google.android.gms.ads.APPLICATION_ID":
+                  metadata = item
+                  break
+
+          if metadata is None:
+              metadata = ET.SubElement(application, "meta-data")
+
+          metadata.set(key, "com.google.android.gms.ads.APPLICATION_ID")
+          metadata.set(value_key, "@string/admob_app_id")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+          values = Path("android/app/src/main/res/values")
+          values.mkdir(parents=True, exist_ok=True)
+          strings_file = values / "strings.xml"
+
+          if strings_file.exists():
+              strings_tree = ET.parse(strings_file)
+              strings_root = strings_tree.getroot()
+          else:
+              strings_root = ET.Element("resources")
+              strings_tree = ET.ElementTree(strings_root)
+
+          entry = strings_root.find("string[@name='admob_app_id']")
+          if entry is None:
+              entry = ET.SubElement(strings_root, "string", {"name": "admob_app_id"})
+
+          entry.text = app_id
+          strings_tree.write(strings_file, encoding="utf-8", xml_declaration=True)
+          print("AdMob App ID configured successfully")
+          PY
+
       - name: Use alternate Maven mirror
         run: |
           python3 - <<'PY'
