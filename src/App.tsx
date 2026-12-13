@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CustomizeScreen } from './components/CustomizeScreen';
 import { GameScreen } from './components/GameScreen';
@@ -29,6 +30,7 @@ import type {
   ScreenId,
   SettingsState,
 } from './types/game';
+import { futureAdService } from './services/futureServices';
 import { soundEngine } from './utils/audio';
 import { clearSaveData, loadSaveData, persistSaveData } from './utils/storage';
 
@@ -40,14 +42,15 @@ export default function App() {
   const [showLoading, setShowLoading] = useState<boolean>(() => save.settings.showTipsOnLaunch);
   const [showTutorial, setShowTutorial] = useState<boolean>(false);
 
-  // Persist save data to localStorage whenever state updates
+  // Persist save data
   useEffect(() => {
     persistSaveData(save);
   }, [save]);
 
-  // Sync ambient music setting & pause when tab is hidden
+  // Sync ambient music setting
   useEffect(() => {
     soundEngine.syncMusic(save.settings.musicEnabled && !showLoading);
+
     const onVisibility = () => {
       if (document.hidden) {
         soundEngine.stopMusic();
@@ -55,11 +58,32 @@ export default function App() {
         soundEngine.syncMusic(save.settings.musicEnabled);
       }
     };
+
     document.addEventListener('visibilitychange', onVisibility);
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [save.settings.musicEnabled, showLoading]);
+
+  // Show banner only during gameplay
+  useEffect(() => {
+    if (screen === 'game' && !showLoading) {
+      void futureAdService.showBanner('bottom');
+    } else {
+      void futureAdService.hideBanner();
+    }
+
+    return () => {
+      void futureAdService.hideBanner();
+    };
+  }, [screen, showLoading]);
+
+  // Rewarded ad gives one free hint only after reward
+  const handleWatchRewardedHint = useCallback(async (): Promise<boolean> => {
+    const result = await futureAdService.showRewardedAd('free_hint');
+    return result.rewarded;
+  }, []);
 
   const activeTheme = useMemo(
     () =>
@@ -70,6 +94,7 @@ export default function App() {
 
   const hasClaimableRewards = useMemo(() => {
     if (isDailyRewardAvailable(save.dailyLastClaimAt)) return true;
+
     return ACHIEVEMENTS.some(
       (ach) =>
         !save.claimedAchievements.includes(ach.id) &&
@@ -82,6 +107,7 @@ export default function App() {
       soundEngine.playTap(save.settings);
       setActiveLevel(levelNum);
       setScreen('game');
+
       if (!save.tutorialSeen) {
         setShowTutorial(true);
       }
@@ -91,6 +117,7 @@ export default function App() {
 
   const handleCloseTutorial = () => {
     setShowTutorial(false);
+
     if (!save.tutorialSeen) {
       setSave((prev) => ({ ...prev, tutorialSeen: true }));
     }
@@ -99,8 +126,10 @@ export default function App() {
   const handleSpendCoins = useCallback(
     (amount: number, label: string): boolean => {
       if (save.coins < amount) return false;
+
       setSave((prev) => {
         if (prev.coins < amount) return prev;
+
         return {
           ...prev,
           coins: prev.coins - amount,
@@ -116,6 +145,7 @@ export default function App() {
           ].slice(0, 50),
         };
       });
+
       return true;
     },
     [save.coins]
@@ -163,10 +193,12 @@ export default function App() {
       setSave((prev) => {
         const prevLevelEntry = prev.levelProgress[payload.level];
         const firstTimeClear = !prevLevelEntry?.completed;
+
         const nextUnlocked = Math.min(
           500,
           Math.max(prev.highestUnlockedLevel, payload.level + 1)
         );
+
         const nextStreak = prev.stats.currentWinStreak + 1;
 
         return {
@@ -222,8 +254,11 @@ export default function App() {
 
   const handleClaimDaily = () => {
     if (!isDailyRewardAvailable(save.dailyLastClaimAt)) return;
+
     const reward = DAILY_REWARD_SCHEDULE[save.dailyStreakDay % 7];
+
     soundEngine.playWin(save.settings);
+
     setSave((prev) => ({
       ...prev,
       coins: prev.coins + reward.coins,
@@ -245,7 +280,9 @@ export default function App() {
 
   const handleClaimAchievement = (ach: AchievementDefinition) => {
     if (save.claimedAchievements.includes(ach.id)) return;
+
     soundEngine.playCoin(save.settings);
+
     setSave((prev) => ({
       ...prev,
       coins: prev.coins + ach.rewardCoins,
@@ -294,6 +331,7 @@ export default function App() {
 
     setSave((prev) => {
       const next: PlayerSaveData = { ...prev };
+
       if (!isUnlocked) {
         next.coins = prev.coins - cost;
         next.rewardHistory = [
@@ -334,6 +372,7 @@ export default function App() {
           : [...prev.unlockedAvatars, id as AvatarId];
         next.avatarId = id as AvatarId;
       }
+
       return next;
     });
 
@@ -365,6 +404,7 @@ export default function App() {
         style={{ filter: 'blur(72px)' }}
         aria-hidden="true"
       />
+
       <div
         className="fixed -bottom-24 -right-24 w-80 h-80 rounded-full bg-blue-600/20 pointer-events-none"
         style={{ filter: 'blur(80px)' }}
@@ -410,6 +450,7 @@ export default function App() {
             onRecordHint={handleRecordHint}
             onRecordExtraBottle={handleRecordExtraBottle}
             onLevelComplete={handleLevelComplete}
+            onWatchRewardedHint={handleWatchRewardedHint}
           />
         )}
 
