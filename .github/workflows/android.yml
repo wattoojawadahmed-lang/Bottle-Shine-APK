@@ -30,6 +30,9 @@ jobs:
         run: npm install
 
       - name: Build web app
+        env:
+          VITE_ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          VITE_ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
         run: npm run build
 
       - name: Add Android platform
@@ -78,6 +81,7 @@ jobs:
 
           metadata.set(key, "com.google.android.gms.ads.APPLICATION_ID")
           metadata.set(value_key, "@string/admob_app_id")
+
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
           values = Path("android/app/src/main/res/values")
@@ -93,10 +97,20 @@ jobs:
 
           entry = strings_root.find("string[@name='admob_app_id']")
           if entry is None:
-              entry = ET.SubElement(strings_root, "string", {"name": "admob_app_id"})
+              entry = ET.SubElement(
+                  strings_root,
+                  "string",
+                  {"name": "admob_app_id"}
+              )
 
           entry.text = app_id
-          strings_tree.write(strings_file, encoding="utf-8", xml_declaration=True)
+
+          strings_tree.write(
+              strings_file,
+              encoding="utf-8",
+              xml_declaration=True
+          )
+
           print("AdMob App ID configured successfully")
           PY
 
@@ -133,3 +147,4 @@ jobs:
         with:
           name: Bottle-Shine-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
